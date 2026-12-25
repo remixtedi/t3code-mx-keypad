@@ -60,7 +60,7 @@ namespace Loupedeck.T3CodePlugin.Render
 
         // Demo setting. True keeps active states moving all the time, which costs about 30% of one CPU core
         // for each moving key. False moves them in bursts, at about a third of that.
-        public static readonly Boolean Continuous = true;
+        public static readonly Boolean Continuous = false;
 
         // How often the key should be redrawn right now. 0 means the picture is not changing.
         public static Int32 FramesPerSecond(ThreadState state, Motion m)

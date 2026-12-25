@@ -4,13 +4,13 @@ A Logi Options+ plugin that shows your [T3 Code](https://github.com/pingdotgg/t3
 
 ![Key states](design/thread-states.png)
 
-- **Needs you**: the agent is waiting for an approval or an answer. Key 1 always shows the thread that most needs attention.
+- **Needs you**: the agent is waiting for an approval or an answer. Key 1 always shows the thread that most needs attention: requests first, then failures, unread results and working threads.
 - **Working, Starting, Waiting**: the agent is running.
 - **Done**: the agent finished and you haven't opened the thread since.
 - **Failed, Stopped, Idle**: the agent has finished. Idle means you've already seen the result.
 - The pull request icon shows how many pull requests are linked to the thread.
 
-Pressing a key opens that thread in T3 Code. Holding it for half a second shows the thread's linked pull requests on the keys instead. Press one to open it in your browser, or press the first key on that page to go back to the thread list.
+Pressing a key opens that thread in T3 Code. Holding it for half a second shows the thread's linked pull requests on the keys instead. Press one to open it in your browser, or press the first thread key on that page to go back to the thread list. This expects threads 1-3 on one keypad page and 4-11 on another; change `PageStarts` in `src/T3/PullRequests.cs` for a different layout.
 
 T3 Code's thread list doesn't yet say when you last opened a thread, so the plugin keeps its own record. A thread counts as read when you open it from the keypad, but not when you open it in T3 Code. If T3 Code starts reporting it, the plugin uses T3 Code's record instead. Threads on other machines linked to your T3 Code also appear.
 

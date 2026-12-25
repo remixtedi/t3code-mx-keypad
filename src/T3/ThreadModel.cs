@@ -9,7 +9,8 @@ namespace Loupedeck.T3CodePlugin.T3
 
     public sealed record ThreadView(String Id, String Title, String Project, ThreadState State, DateTimeOffset UpdatedAt, String DeepLink = null,
         Int32 PullRequestCount = 0, String Environment = null, // Environment is null on this machine.
-        Boolean ReadState = false); // T3 reported when the thread was last opened, so Done and Idle follow T3.
+        Boolean ReadState = false, // T3 reported when the thread was last opened, so Done and Idle follow T3.
+        DateTimeOffset CreatedAt = default);
 
     public static class ThreadModel
     {
@@ -45,7 +46,8 @@ namespace Loupedeck.T3CodePlugin.T3
                     ThreadOpener.DeepLink(Str(t, "link"), id),
                     t.TryGetProperty("pullRequestCount", out var count) && count.ValueKind == JsonValueKind.Number ? count.GetInt32() : 0,
                     environment,
-                    t.TryGetProperty("lastVisitedAt", out _));
+                    t.TryGetProperty("lastVisitedAt", out _),
+                    DateTimeOffset.TryParse(Str(t, "createdAt"), out var created) ? created : DateTimeOffset.MinValue);
             }
         }
 
@@ -83,18 +85,22 @@ namespace Loupedeck.T3CodePlugin.T3
             return !DateTimeOffset.TryParse(visited.GetString(), out var visitedAt) || finishedAt > visitedAt;
         }
 
-        // Threads the user must act on come first, then active ones, failures, finished ones and the rest.
+        // Threads the user must act on come first, then failures, unread results, active ones and the rest.
         private static Int32 Rank(ThreadState state) => state switch
         {
             ThreadState.NeedsYou => 0,
-            ThreadState.Running or ThreadState.Starting or ThreadState.Waiting => 1,
-            ThreadState.Failed => 2,
-            ThreadState.Done => 3,
+            ThreadState.Failed => 1,
+            ThreadState.Done => 2,
+            ThreadState.Running or ThreadState.Starting or ThreadState.Waiting => 3,
             _ => 4,
         };
 
         public static List<ThreadView> Sort(IEnumerable<ThreadView> threads) =>
-            threads.OrderBy(t => Rank(t.State)).ThenByDescending(t => t.UpdatedAt).ThenBy(t => t.Id, StringComparer.Ordinal).ToList();
+            threads.OrderBy(t => Rank(t.State)).ThenByDescending(SortTime).ThenBy(t => t.Id, StringComparer.Ordinal).ToList();
+
+        // An active thread is updated all the time, so sorting by that would move its key while the user reaches for it.
+        private static DateTimeOffset SortTime(ThreadView t) =>
+            t.State is ThreadState.NeedsYou or ThreadState.Running or ThreadState.Starting or ThreadState.Waiting ? t.CreatedAt : t.UpdatedAt;
 
         public static String Str(JsonElement e, String name) =>
             e.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;

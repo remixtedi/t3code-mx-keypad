@@ -93,7 +93,7 @@ namespace Loupedeck.T3CodePlugin
                 return false;
             }
             PluginLog.Verbose($"Key {key}: {buttonEvent.EventType} after {buttonEvent.PressDuration} ms");
-            var holding = this.T3.Monitor.Connection != Connection.SignedOut && this._screen == null;
+            var holding = this.T3.Monitor.Connection != Connection.SignedOut && this.ScreenFor(key) == null;
             switch (buttonEvent.EventType)
             {
                 case DeviceButtonEventType.Press when !holding:
@@ -187,7 +187,7 @@ namespace Loupedeck.T3CodePlugin
             {
                 return;
             }
-            var screen = this._screen;
+            var screen = this.ScreenFor(key);
             if (screen != null)
             {
                 if (key == screen.BackKey)
@@ -291,11 +291,11 @@ namespace Loupedeck.T3CodePlugin
                 }
                 this._states = states;
 
-                var screen = this._screen;
                 var rates = new Dictionary<Int32, Int32>();
                 var changed = new List<Int32>();
                 for (var key = 1; key <= Slots; key++)
                 {
+                    var screen = this.ScreenFor(key);
                     var t = threads.ElementAtOrDefault(key - 1);
                     String content;
                     var rate = this.MotionFor(key, null, now).SincePress < 0.35 ? 15 : 0;
@@ -342,6 +342,10 @@ namespace Loupedeck.T3CodePlugin
             thread != null && this._states.TryGetValue(thread.Id, out var state) ? now - state.At : 1e9,
             this._pressed.TryGetValue(key, out var pressed) ? now - pressed : 1e9);
 
+        // The pull request screen if it uses this key, or null when the key shows its thread.
+        private PullRequestScreen ScreenFor(Int32 key) =>
+            this._screen is { } screen && PullRequestLayout.Covers(key, screen.BackKey, screen.Items.Count) ? screen : null;
+
         private static PullRequestView ItemFor(PullRequestScreen screen, Int32 key) =>
             screen.Items.ElementAtOrDefault(PullRequestLayout.IndexFor(key, screen.BackKey));
 
@@ -360,7 +364,7 @@ namespace Loupedeck.T3CodePlugin
                     return probe.Width;
                 });
                 var now = Clock.Elapsed.TotalSeconds;
-                var screen = this._screen;
+                var screen = this.ScreenFor(key);
                 var thread = this.Find(key);
                 var motion = this.MotionFor(key, screen == null ? thread : null, now);
                 var png = screen != null
